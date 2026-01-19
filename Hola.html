@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación: Casos de Intervención Psicopedagógica</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; color: #333; line-height: 1.6; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; }
+        .score-board { text-align: right; font-weight: bold; color: #2980b9; margin-bottom: 20px; }
+        .case-card { border: 2px solid #e0e0e0; padding: 20px; border-radius: 8px; margin-bottom: 20px; background-color: #fafafa; }
+        .options-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+        button { padding: 12px; border: none; border-radius: 5px; cursor: pointer; transition: 0.3s; font-size: 1rem; background-color: #3498db; color: white; }
+        button:hover { background-color: #2980b9; }
+        button:disabled { background-color: #bdc3c7; cursor: not-allowed; }
+        .feedback { margin-top: 20px; padding: 15px; border-radius: 5px; display: none; }
+        .correct { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .incorrect { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .next-btn { background-color: #27ae60; margin-top: 15px; display: none; width: 100%; }
+        .summary { text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Simulación Psicopedagógica</h1>
+    <div id="game-zone">
+        <div class="score-board">Puntos: <span id="score">0</span> / <span id="total-cases"></span></div>
+        
+        <div class="case-card">
+            <h3>Caso actual:</h3>
+            <p id="case-description">Cargando caso...</p>
+        </div>
+
+        <div class="options-container">
+            <button onclick="checkAnswer('Preventivo')">Preventivo</button>
+            <button onclick="checkAnswer('Remedial')">Remedial</button>
+            <button onclick="checkAnswer('Optimizador')">Optimizador</button>
+        </div>
+
+        <div id="feedback" class="feedback"></div>
+        <button id="next-button" class="next-btn" onclick="nextCase()">Siguiente Caso</button>
+    </div>
+
+    <div id="final-screen" class="summary" style="display:none;">
+        <h2>¡Simulación Terminada!</h2>
+        <p id="final-score"></p>
+        <button onclick="location.reload()">Reiniciar Simulación</button>
+    </div>
+</div>
+
+<script>
+    const cases = [
+        {
+            text: "Un centro educativo implementa un taller de 'Habilidades Sociales' para todos los alumnos de primer ingreso, con el fin de evitar futuros problemas de acoso escolar y mejorar la convivencia desde el inicio.",
+            correct: "Preventivo",
+            explanation: "Es Preventivo porque actúa antes de que surja el problema, enfocándose en la proactividad y el desarrollo de competencias."
+        },
+        {
+            text: "Se detecta que un estudiante de tercer grado presenta serias dificultades en la lectoescritura que no fueron tratadas a tiempo. Se diseña un plan de choque individualizado para nivelar sus conocimientos con el resto del grupo.",
+            correct: "Remedial",
+            explanation: "Es Remedial porque busca corregir o 'curar' una deficiencia o problema ya existente que está interfiriendo con el aprendizaje."
+        },
+        {
+            text: "Un alumno con altas capacidades ya domina el currículo de matemáticas. El psicopedagogo propone un programa de enriquecimiento curricular para potenciar su talento y evitar que se desmotive.",
+            correct: "Optimizador",
+            explanation: "Es Optimizador porque busca elevar al máximo el potencial del alumno, yendo más allá de la simple normalidad o la resolución de problemas."
+        },
+        {
+            text: "Se organiza una charla sobre los riesgos del consumo de sustancias dirigida a padres y alumnos de secundaria como parte del programa anual del departamento de orientación.",
+            correct: "Preventivo",
+            explanation: "Es Preventivo ya que su objetivo es informar y sensibilizar para evitar conductas de riesgo futuras."
+        },
+        {
+            text: "Un grupo de estudiantes muestra un retraso significativo en el desarrollo del lenguaje. Se interviene para reeducar las funciones afectadas y alcanzar los objetivos mínimos del curso.",
+            correct: "Remedial",
+            explanation: "Es Remedial porque se centra en compensar un déficit ya instaurado."
+        }
+    ];
+
+    let currentCaseIndex = 0;
+    let score = 0;
+
+    const caseDesc = document.getElementById('case-description');
+    const feedbackDiv = document.getElementById('feedback');
+    const nextBtn = document.getElementById('next-button');
+    const scoreSpan = document.getElementById('score');
+    const totalSpan = document.getElementById('total-cases');
+
+    function init() {
+        totalSpan.innerText = cases.length;
+        showCase();
+    }
+
+    function showCase() {
+        const currentCase = cases[currentCaseIndex];
+        caseDesc.innerText = currentCase.text;
+        feedbackDiv.style.display = 'none';
+        nextBtn.style.display = 'none';
+        enableButtons(true);
+    }
+
+    function checkAnswer(selected) {
+        const currentCase = cases[currentCaseIndex];
+        enableButtons(false);
+        feedbackDiv.style.display = 'block';
+
+        if (selected === currentCase.correct) {
+            score++;
+            scoreSpan.innerText = score;
+            feedbackDiv.className = 'feedback correct';
+            feedbackDiv.innerHTML = `<strong>¡Correcto!</strong> ${currentCase.explanation}`;
+        } else {
+            feedbackDiv.className = 'feedback incorrect';
+            feedbackDiv.innerHTML = `<strong>Incorrecto.</strong> La respuesta era ${currentCase.correct}. ${currentCase.explanation}`;
+        }
+        nextBtn.style.display = 'block';
+    }
+
+    function enableButtons(enable) {
+        const buttons = document.querySelectorAll('.options-container button');
+        buttons.forEach(btn => btn.disabled = !enable);
+    }
+
+    function nextCase() {
+        currentCaseIndex++;
+        if (currentCaseIndex < cases.length) {
+            showCase();
+        } else {
+            showFinalScreen();
+        }
+    }
+
+    function showFinalScreen() {
+        document.getElementById('game-zone').style.display = 'none';
+        const finalScreen = document.getElementById('final-screen');
+        finalScreen.style.display = 'block';
+        document.getElementById('final-score').innerText = `Lograste identificar correctamente ${score} de ${cases.length} casos.`;
+    }
+
+    init();
+</script>
+
+</body>
+</html>
